@@ -4,10 +4,18 @@ using System.Numerics;
 using System.Linq;
 using System.Collections.Generic;
 using System;
+using System.Media;
+using System.Timers;
 
 
 //A mixture of two previous small-scale testing. This uses the perlin noise algorithm to generate caves,
 //Then uses the seededBrownianMotion algorithm to populate the walls with different ores
+
+
+//Controls:
+//WASD controls the viewport in standard FPS style
+//Plus/Minus zooms the screen in and out, within a designated range
+//V toggles the view mode, from the two combined to just seeing the ores
 
 public class ProgramController
 {
@@ -15,34 +23,38 @@ public class ProgramController
 
     public void initialiseProgram()
     {
-        (int width, int height) windowDimensions  = (900, 900);
+        (int width, int height) windowDimensions = (900, 900);
 
-        (int width, int height) worldDimensions = (128, 128);
+        (int width, int height) worldDimensions = (512, 512);
 
         //Perlin Noise Variables:
         int noiseIterations = 8;
 
         double[] octaveWeights = new double[noiseIterations];
-        octaveWeights[0] = 1.5;
+        octaveWeights[0] = 1.1;
         octaveWeights[1] = 0.75;
         octaveWeights[2] = 0.095;
         octaveWeights[3] = 0.0625;
-        octaveWeights[4] = 0.06;
+        octaveWeights[4] = 0.03;
         octaveWeights[5] = 0.015;
         octaveWeights[6] = 0.0075;
         octaveWeights[7] = 0.00325;
 
         double frequency = 0.045;
-        //Higher means more solid
-        double blockThreshold = 0.43;
 
-        int vectorCount = 12;
+        //Higher means more solid
+        double blockThreshold = 0.45;
+        double decreasePerY = 0.0001;
+        double maximumThreshold = 0.45;//Only decreasing so...
+        double minimumThreshold = 0.42;
+
+        int vectorCount = 3;
 
         //SeededBrownianMotion Variables:
         BlockGenerationVariables[] ores = {
         new BlockGenerationVariables(1, new Block(Color.Black), 8, 360),
         new BlockGenerationVariables(0.1, new Block(Color.Red), 1, 4, (0.3, 0.6, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0)),
-        new BlockGenerationVariables(0.4, new Block(Color.Blue), 5, 25)
+        new BlockGenerationVariables(0.4, new Block(Color.Blue), 2, 40)
         };
         int maxAttempts = 15;
 
@@ -50,7 +62,7 @@ public class ProgramController
 
         WorldContext worldContext = new WorldContext();
 
-        worldContext.generateWorld(worldDimensions, noiseIterations, octaveWeights, frequency, vectorCount, blockThreshold, ores, maxAttempts);
+        worldContext.generateWorld(worldDimensions, noiseIterations, octaveWeights, frequency, vectorCount, blockThreshold, decreasePerY, maximumThreshold, minimumThreshold, ores, maxAttempts);
 
         CustomWindow window = new CustomWindow(worldContext, windowDimensions);
 
@@ -70,37 +82,202 @@ public class ProgramInitialiser
 public class CustomWindow : Form
 {
     WorldContext worldContext;
-
     (int width, int height) screenDimensions;
+    (int x, int y) screenOffset = (0,0);
+    (bool up, bool down, bool left, bool right) keyCodeList = (false, false, false, false);
+    double pixelsPerBlock = 6;
+    double zoomChange = 0.4;
+    double maxZoom = 16;
+    double minZoom = 1;
 
-    int pixelsPerBlock = 1;
+    (int left, int right, int up, int down) movementSpeed = (8, 8, 8, 8);
+    int tickSpeed = 20;
+
+
+    bool viewMode = false;
+
 
     public CustomWindow(WorldContext worldContext, (int width, int height) screenDimensions)
     {
         this.worldContext = worldContext;
         Size = new System.Drawing.Size(screenDimensions.width, screenDimensions.height);
         this.screenDimensions = screenDimensions;
+        DoubleBuffered = true;
+
+        SizeChanged += updateScreenSize;
+
+        this.KeyDown += onKeyPressed;
+        this.KeyUp += onKeyReleased;
+
+        System.Timers.Timer t = new System.Timers.Timer();
+        t.Interval = tickSpeed;
+        t.Elapsed += onTickTimer;
+        t.Start();
+    }
+
+    public void updateScreenSize(object sender, EventArgs e)
+    {
+        screenDimensions.width = this.Size.Width;
+        screenDimensions.height = this.Size.Height;
+
+    }
+
+    public void onKeyPressed(object sender, KeyEventArgs e)
+    {
+        if (e.KeyCode == Keys.OemMinus)
+        {
+            if (pixelsPerBlock > minZoom)
+            {
+                int screenOffsetInBlocksX = (int)Math.Floor(screenOffset.x / pixelsPerBlock);
+                int screenOffsetInBlocksY = (int)Math.Floor(screenOffset.y / pixelsPerBlock);
+                (int x, int y) centreBeforeChange = ((int)((screenDimensions.width / pixelsPerBlock) / 2 + screenOffsetInBlocksX), (int)((screenDimensions.height / pixelsPerBlock) / 2 + screenOffsetInBlocksY));
+                pixelsPerBlock -= zoomChange;
+                (int x, int y) centreAfterChange = ((int)((screenDimensions.width / pixelsPerBlock) / 2), (int)((screenDimensions.height / pixelsPerBlock) / 2));
+                int zoomOffsetX = (int)((centreBeforeChange.x - centreAfterChange.x) * pixelsPerBlock);
+                int zoomOffsetY = (int)((centreBeforeChange.y - centreAfterChange.y) * pixelsPerBlock);
+
+                screenOffset.x = zoomOffsetX + screenOffset.x - (int)(screenOffsetInBlocksX * (pixelsPerBlock + zoomChange));
+                screenOffset.y = zoomOffsetY + screenOffset.y - (int)(screenOffsetInBlocksY * (pixelsPerBlock + zoomChange));
+
+                this.Refresh();
+            }
+        }
+        else if (e.KeyCode == Keys.Oemplus)
+        {
+            if (pixelsPerBlock < maxZoom)
+            {
+                int screenOffsetInBlocksX = (int)Math.Floor(screenOffset.x / pixelsPerBlock);
+                int screenOffsetInBlocksY = (int)Math.Floor(screenOffset.y / pixelsPerBlock);
+                (int x, int y) centreBeforeChange = ((int)((screenDimensions.width / pixelsPerBlock) / 2 + screenOffsetInBlocksX), (int)((screenDimensions.height / pixelsPerBlock) / 2 + screenOffsetInBlocksY));
+                pixelsPerBlock += zoomChange;
+                (int x, int y) centreAfterChange = ((int)((screenDimensions.width / pixelsPerBlock) / 2), (int)((screenDimensions.height / pixelsPerBlock) / 2));
+                int zoomOffsetX = (int)((centreBeforeChange.x - centreAfterChange.x) * pixelsPerBlock);
+                int zoomOffsetY = (int)((centreBeforeChange.y - centreAfterChange.y) * pixelsPerBlock);
+
+                screenOffset.x = zoomOffsetX + screenOffset.x - (int)(screenOffsetInBlocksX * (pixelsPerBlock - zoomChange));
+                screenOffset.y = zoomOffsetY + screenOffset.y - (int)(screenOffsetInBlocksY * (pixelsPerBlock - zoomChange));
+
+                this.Refresh();
+            }
+        }
+        else if (e.KeyCode == Keys.V)
+        {
+            viewMode = !viewMode;
+            this.Refresh();
+
+        }
+
+        if (e.KeyCode == Keys.D && !keyCodeList.left)
+        {
+            keyCodeList.left = true;
+        }
+        if (e.KeyCode == Keys.A && !keyCodeList.right)
+        {
+            keyCodeList.right = true;
+        }
+        if (e.KeyCode == Keys.W && !keyCodeList.up)
+        {
+            keyCodeList.up = true;
+        }
+        if (e.KeyCode == Keys.S && !keyCodeList.down)
+        {
+            keyCodeList.down = true;
+        }
+    }
+
+    public void onKeyReleased(object sender, KeyEventArgs e)
+    {
+        if (e.KeyCode == Keys.D && keyCodeList.left)
+        {
+                keyCodeList.left = false;
+        }
+        if (e.KeyCode == Keys.A && keyCodeList.right)
+        {
+            keyCodeList.right = false;
+        }
+        if (e.KeyCode == Keys.W && keyCodeList.up)
+        {
+            keyCodeList.up = false;
+        }
+        if (e.KeyCode == Keys.S && keyCodeList.down)
+        {
+            keyCodeList.down = false;
+        }
+    }
+
+    public void onTickTimer(object sender, ElapsedEventArgs e)
+    {
+        bool anyPressed = false;
+        if (keyCodeList.left)
+        {
+            screenOffset.x += movementSpeed.left;
+            anyPressed = true;
+        }
+        if (keyCodeList.right)
+        {
+            screenOffset.x -= movementSpeed.right;
+            anyPressed = true;
+        }
+        if (keyCodeList.up)
+        {
+            screenOffset.y -= movementSpeed.up;
+            anyPressed = true;
+        }
+
+        if (keyCodeList.down)
+        {
+            screenOffset.y += movementSpeed.down;
+            anyPressed = true;
+        }
+
+        if (anyPressed)
+        {
+            this.Refresh();
+        }
+
     }
 
     protected override void OnPaint(PaintEventArgs e)
     {
         Graphics graphics = e.Graphics;
-        int worldWidth = worldContext.getBlockArray().GetLength(0);
-        int worldHeight = worldContext.getBlockArray().GetLength(1);
-        Bitmap lowResolution = new Bitmap(worldWidth, worldHeight);
-        for (int x = 0; x < worldWidth; x++)
+
+        int screenOffsetInBlocksX = (int)Math.Floor(screenOffset.x / pixelsPerBlock);
+        int screenOffsetInBlocksY = (int)Math.Floor(screenOffset.y / pixelsPerBlock);
+
+        int screenOffsetInPixelsX = -(int)(screenOffset.x - screenOffsetInBlocksX * pixelsPerBlock);
+        int screenOffsetInPixelsY = -(int)(screenOffset.y - screenOffsetInBlocksY * pixelsPerBlock);
+
+        Bitmap lowResolution = new Bitmap((int)(screenDimensions.width / pixelsPerBlock) + 2, (int)(screenDimensions.height / pixelsPerBlock) + 2); //Only have a bitmap with the pixels on screen
+        for (int x = 0; x < (int)(screenDimensions.width / pixelsPerBlock) + 2; x++)
         {
-            for (int y = 0; y < worldHeight; y++)
+            for (int y = 0; y < (int)(screenDimensions.height / pixelsPerBlock) + 2; y++)
             {
-                Block block = worldContext.getBlockArray()[x, y];
-                if (block != null)
+                if (x + screenOffsetInBlocksX < worldContext.getBlockArray().GetLength(0) && x + screenOffsetInBlocksX >= 0 && y + screenOffsetInBlocksY < worldContext.getBlockArray().GetLength(1) && y + screenOffsetInBlocksY >= 0)
                 {
-                    lowResolution.SetPixel(x, y, block.color);
+                    if (!viewMode)
+                    {
+                        Block block = worldContext.getBlockArray()[x + screenOffsetInBlocksX, y + screenOffsetInBlocksY];
+                        if (block != null)
+                        {
+                            lowResolution.SetPixel(x, y, block.color);
+
+                        }
+                    }
+                    else
+                    {
+                        Block block = worldContext.getOreArray()[x + screenOffsetInBlocksX, y + screenOffsetInBlocksY];
+                        if (block != null)
+                        {
+                            lowResolution.SetPixel(x, y, block.color);
+
+                        }
+                    }
                 }
             }
         }
 
-        graphics.DrawImage(resizeBitmap(lowResolution, screenDimensions.width * pixelsPerBlock, screenDimensions.height * pixelsPerBlock), 0, 0);
+        
+        graphics.DrawImage(resizeBitmap(lowResolution, (int)(screenDimensions.width + 2 * pixelsPerBlock), (int)(screenDimensions.height + 2 * pixelsPerBlock)), screenOffsetInPixelsX, screenOffsetInPixelsY);
     }
 
     public Bitmap resizeBitmap(Bitmap src, int outputWidth, int outputHeight)
@@ -121,20 +298,46 @@ public class WorldContext
     BlockGenerationVariables[,] brownianMotionArray;
     Block[,] blockArray;
 
+    Block[,] oreArray;
+
     public Block[,] getBlockArray()
     {
         return blockArray;
     }
 
-    public void generateWorld((int width, int height) worldDimensions, int perlinNoiseIterations, double[] octaveWeights, double frequency, int vectorCount, double blockThreshold, BlockGenerationVariables[] oresArray, int brownianAttemptCount)
+    public Block[,] getOreArray()
+    {
+        return oreArray;
+    }
+
+    public void generateWorld((int width, int height) worldDimensions, int perlinNoiseIterations, double[] octaveWeights, double frequency, int vectorCount, double blockThreshold, double changePerY, double maximumThreshold, double minimumThreshold, BlockGenerationVariables[] oresArray, int brownianAttemptCount)
     {
         perlinNoiseArray = new double[worldDimensions.width, worldDimensions.height];
         brownianMotionArray = new BlockGenerationVariables[worldDimensions.width, worldDimensions.height];
         blockArray = new Block[worldDimensions.width, worldDimensions.height];
+        oreArray = new Block[worldDimensions.width, worldDimensions.height];
 
         perlinNoise(worldDimensions, perlinNoiseIterations, octaveWeights, frequency, vectorCount);
         seededBrownianMotion(oresArray, brownianAttemptCount);
-        combineAlgorithms(blockThreshold);
+        combineAlgorithms(blockThreshold, changePerY, maximumThreshold, minimumThreshold);
+        generateOreArray(brownianMotionArray);
+    }
+
+    public void generateOreArray(BlockGenerationVariables[,] ores) {
+        for (int x = 0; x < ores.GetLength(0); x++)
+        {
+            for (int y = 0; y < ores.GetLength(1); y++)
+            {
+                if (ores[x, y] != null)
+                {
+                    oreArray[x, y] = ores[x, y].block;
+                }
+                else
+                {
+                    oreArray[x, y] = new Block(Color.White);
+                }
+            }
+        }
     }
 
     public void perlinNoise((int width, int height) worldDimensions, int perlinNoiseIterations, double[] octaveWeights, double frequency, int vectorCount)
@@ -143,7 +346,7 @@ public class WorldContext
         int[] g = generateRandomIntArray();
         perlinNoiseArray = pn.generatePerlinNoise(g, worldDimensions, octaveWeights, frequency);
     }
-    
+
     public int[] generateRandomIntArray()
     {
         int[] initialArray = new int[256];
@@ -164,10 +367,10 @@ public class WorldContext
         int[] outputArray = new int[initialArray.Count() * 2];
         for (int i = 0; i < outputArray.Count(); i++)
         {
-            outputArray[i] = initialArray[i%255];
-         }
+            outputArray[i] = initialArray[i % 255];
+        }
 
-            return outputArray;
+        return outputArray;
     }
     public void seededBrownianMotion(BlockGenerationVariables[] oresArray, int attemptCount)
     {
@@ -175,13 +378,13 @@ public class WorldContext
         brownianMotionArray = sbm.seededBrownianMotion(brownianMotionArray, oresArray);
         brownianMotionArray = sbm.brownianAlgorithm(brownianMotionArray, attemptCount);
     }
-    public void combineAlgorithms(double blockThreshold)
+    public void combineAlgorithms(double blockThreshold, double changePerY, double maximumThreshold, double minimumThreshold)
     {
         for (int x = 0; x < blockArray.GetLength(0); x++)
         {
             for (int y = 0; y < blockArray.GetLength(1); y++)
             {
-                if (perlinNoiseArray[x, y] > blockThreshold)
+                if (perlinNoiseArray[x, y] > changeThresholdByDepth(blockThreshold, changePerY, y, maximumThreshold, minimumThreshold))
                 { //If it's above the block threshold, set the block to be air, 
                     blockArray[x, y] = new Block(Color.White);
                 }
@@ -195,6 +398,18 @@ public class WorldContext
                 }
             }
         }
+    }
+
+    public double changeThresholdByDepth(double blockThreshold, double changePerY, double y, double maximumThreshold, double minimumThreshold)
+    {
+        blockThreshold = blockThreshold - changePerY * y;
+        if (blockThreshold > maximumThreshold) {
+            blockThreshold = maximumThreshold;
+        } else if (blockThreshold < minimumThreshold) {
+            blockThreshold = minimumThreshold;
+        }
+
+        return blockThreshold;
     }
 
 
@@ -507,7 +722,7 @@ public class SeededBrownianMotion
             }
         }
 
-        //fill(worldArray);
+        fill(worldArray);
 
         return worldArray;
     }

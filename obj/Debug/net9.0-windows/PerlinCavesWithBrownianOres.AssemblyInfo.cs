@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PerlinCavesWithBrownianOres")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+4f61d3e03881d49826d382bacd90a729530b097c")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a7b0ce567dbc5fe0f54e1753eb70030376586de8")]
 [assembly: System.Reflection.AssemblyProductAttribute("PerlinCavesWithBrownianOres")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PerlinCavesWithBrownianOres")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
