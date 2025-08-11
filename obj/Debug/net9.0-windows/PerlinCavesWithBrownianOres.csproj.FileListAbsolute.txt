@@ -1,0 +1,15 @@
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\bin\Debug\net9.0-windows\PerlinCavesWithBrownianOres.exe
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\bin\Debug\net9.0-windows\PerlinCavesWithBrownianOres.deps.json
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\bin\Debug\net9.0-windows\PerlinCavesWithBrownianOres.runtimeconfig.json
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\bin\Debug\net9.0-windows\PerlinCavesWithBrownianOres.dll
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\bin\Debug\net9.0-windows\PerlinCavesWithBrownianOres.pdb
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\obj\Debug\net9.0-windows\PerlinCavesWithBrownianOres.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\obj\Debug\net9.0-windows\PerlinCavesWithBrownianOres.AssemblyInfoInputs.cache
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\obj\Debug\net9.0-windows\PerlinCavesWithBrownianOres.AssemblyInfo.cs
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\obj\Debug\net9.0-windows\PerlinCavesWithBrownianOres.csproj.CoreCompileInputs.cache
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\obj\Debug\net9.0-windows\PerlinCavesWithBrownianOres.sourcelink.json
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\obj\Debug\net9.0-windows\PerlinCavesWithBrownianOres.dll
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\obj\Debug\net9.0-windows\refint\PerlinCavesWithBrownianOres.dll
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\obj\Debug\net9.0-windows\PerlinCavesWithBrownianOres.pdb
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\obj\Debug\net9.0-windows\PerlinCavesWithBrownianOres.genruntimeconfig.cache
+C:\Users\user1\Documents\C#TestingGrounds\PerlinCavesWithBrownianOres\obj\Debug\net9.0-windows\ref\PerlinCavesWithBrownianOres.dll
